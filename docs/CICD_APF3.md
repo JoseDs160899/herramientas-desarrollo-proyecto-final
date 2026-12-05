@@ -1,6 +1,11 @@
-# CI/CD y Cloud — RegistraU (APF3)
+# CI/CD y Cloud — RegistraU (APF3 → Proyecto Final)
 
-Documentación técnica del entorno de prueba en nube, preparación del servidor y flujo de Integración Continua / Entrega Continua.
+Documentación del entorno cloud, integración continua y entrega continua. El despliegue actual usa **contenedores Docker**.
+
+Guías complementarias:
+
+- Contenedores: `docs/DOCKER.md`
+- Despliegue cloud: `docs/DESPLIEGUE.md`
 
 ## 1. Resumen del entorno cloud
 
@@ -10,161 +15,112 @@ Documentación técnica del entorno de prueba en nube, preparación del servidor
 | IP pública | `167.148.33.105` |
 | SO | Debian GNU/Linux 13 (trixie) |
 | Usuario de despliegue | `deploy` |
-| Carpeta de aplicaciones | `/home/deploy/apps` |
+| Carpeta de aplicaciones | `/home/deploy/apps/herramientas-desarrollo-proyecto-final` |
 | Puerto de la app | `3000` |
-| URL prevista | `http://167.148.33.105:3000` |
-| Node.js | `v22.23.5` |
-| npm | `10.9.9` |
-| PM2 | `7.1.2` |
+| URL | `http://167.148.33.105:3000` |
+| Runtime de producción | Docker Compose (`registrau-app`) |
 
-## 2. Acceso SSH (sin `~/.ssh/config`)
-
-Conexión directa con clave:
+## 2. Acceso SSH
 
 ```bash
 ssh -i ~/.ssh/id_rsa deploy@167.148.33.105
 ```
 
-También funciona el acceso `root` (administración). El usuario `deploy` tiene:
+El usuario `deploy` tiene:
 
-- Autenticación por clave SSH (`authorized_keys`).
-- Contraseña local para consola / recuperación.
-- Permisos `sudo` sin contraseña (necesario para CD / reinicios de servicio).
+- Autenticación por clave SSH
+- Permisos para operar Docker (grupo `docker`)
+- Carpeta de aplicaciones lista para CD
 
-## 3. Preparación del servidor (realizada)
+## 3. Preparación del servidor
 
 ### 3.1. Usuario y SSH
 
-1. Se creó el usuario `deploy`.
-2. Se instaló la clave pública en `/home/deploy/.ssh/authorized_keys`.
-3. Se creó `/home/deploy/apps` como destino de despliegues.
-4. Se verificó login: `ssh -i ~/.ssh/id_rsa deploy@167.148.33.105`.
+1. Usuario `deploy` creado.
+2. Clave pública en `/home/deploy/.ssh/authorized_keys`.
+3. Carpeta `/home/deploy/apps`.
+4. Login verificado por SSH.
 
-### 3.2. Node.js y PM2
+### 3.2. Contenedores
 
-```bash
-# Verificado en el servidor
-node -v   # v22.23.5
-npm -v    # 10.9.9
-pm2 -v    # 7.1.2
-pm2 ping  # { msg: 'pong' }
-```
-
-- Node.js 22 instalado desde NodeSource (compatible con `engines.node >= 22.5.0` del proyecto).
-- PM2 instalado globalmente.
-- Servicio systemd `pm2-deploy.service` habilitado para arranque automático.
+- Docker Engine instalado.
+- Docker Compose plugin disponible.
+- Usuario `deploy` habilitado para `docker compose`.
 
 ### 3.3. Firewall (UFW)
 
 | Regla | Puerto | Uso |
 |-------|--------|-----|
 | OpenSSH | 22 | Administración y CD por SSH |
-| App RegistraU | 3000/tcp | Acceso HTTP de prueba |
+| App RegistraU | 3000/tcp | Acceso HTTP |
 
-```bash
-sudo ufw status
-# OpenSSH ALLOW
-# 3000/tcp ALLOW
-```
+## 4. Integración Continua (CI)
 
-## 4. Integración Continua (CI) — requisito APF3 §7
+Archivo: `.github/workflows/ci.yml`
 
-Herramienta: **GitHub Actions**.
+1. Checkout
+2. Node.js 22
+3. `npm ci`
+4. Verificación de estructura (incluye `Dockerfile` y `docker-compose.yml`)
+5. `npm test`
 
-Validaciones previstas en el workflow:
+Historial: https://github.com/JoseDs160899/herramientas-desarrollo-proyecto-final/actions
 
-1. Checkout del repositorio.
-2. Configuración de Node.js 22.
-3. `npm ci` / `npm install`.
-4. Verificación de estructura (archivos requeridos).
-5. `npm test` (pruebas automatizadas existentes).
-6. Resultado exitoso o fallo visible en Actions.
+## 5. Entrega Continua (CD)
 
-Disparadores: `push` y `pull_request` sobre la rama principal (y ramas de feature según se configure).
+Archivo: `.github/workflows/cd.yml`
 
-Archivo: `.github/workflows/ci.yml`.
+Flujo:
 
-## 5. Entrega Continua (CD) — requisito APF3 §8
+1. Push a `main` (o disparo manual).
+2. SSH al servidor como `deploy`.
+3. Actualizar código.
+4. `docker compose build`
+5. `docker compose up -d`
+6. Verificar `/api/health` local y URL pública.
 
-Flujo objetivo:
-
-1. Desarrollar y guardar cambios con Git.
-2. Push al repositorio remoto.
-3. Ejecutar y verificar CI.
-4. Publicación automática/semiautomática por SSH hacia el servidor.
-5. Verificar estado del despliegue (`pm2 status`, healthcheck).
-6. Comprobar versión publicada en la URL cloud.
-
-Despliegue típico en el servidor (contenedores):
-
-```bash
-cd /home/deploy/apps/herramientas-desarrollo-proyecto-final
-git pull
-docker compose build
-docker compose up -d
-curl -s http://127.0.0.1:3000/api/health
-docker compose ps
-```
-
-> La imagen expone `HOST=0.0.0.0` y persiste SQLite en el volumen `registrau-data`.
-
-Secretos configurados en GitHub (Settings → Secrets and variables → Actions):
+Secretos GitHub:
 
 | Secreto | Descripción |
 |---------|-------------|
 | `SSH_HOST` | `167.148.33.105` |
 | `SSH_USER` | `deploy` |
-| `SSH_PRIVATE_KEY` | Clave privada `registrau_gha_deploy` (solo para Actions) |
+| `SSH_PRIVATE_KEY` | Clave de Actions |
 | `SSH_PORT` | `22` |
 
-Archivo CD: `.github/workflows/cd.yml` (usa `appleboy/ssh-action` + PM2 con `ecosystem.config.cjs`).
+## 6. Evidencias
 
-## 6. Evidencias para el informe
+| Evidencia | Ubicación |
+|-----------|-----------|
+| Servidor / SSH / checklist | `evidencias/apf3-01-*.png`, `apf3-02-*.png` |
+| Historial Actions | `evidencias/apf3-03-actions-historial.png`, `apf3-06-github-actions.png` |
+| App en cloud | `evidencias/apf3-05-registrau-cloud.png` |
+| Contenedor / despliegue | `docs/DESPLIEGUE.md`, Actions CD exitoso |
 
-| Evidencia | Ubicación sugerida |
-|-----------|--------------------|
-| Servidor con Node/PM2 | `evidencias/apf3-01-node-pm2.png` |
-| Acceso SSH usuario deploy | `evidencias/apf3-02-ssh-deploy.png` |
-| Firewall / puertos | `evidencias/apf3-03-ufw.png` |
-| Archivo workflow CI | (tras crear `.github/workflows/ci.yml`) |
-| Pipeline CI exitoso | captura de GitHub Actions |
-| CD / deployment | captura de Actions + `pm2 status` |
-| App en cloud | captura del navegador en la URL |
-
-## 7. Comandos útiles en el servidor
+## 7. Comandos útiles
 
 ```bash
-# Estado del contenedor
+cd /home/deploy/apps/herramientas-desarrollo-proyecto-final
 docker compose ps
 docker compose logs -f registrau
-
-# Reinicio
-docker compose restart registrau
-
-# Health local
-curl -s http://127.0.0.1:3000/api/health
-
-# Firewall
+curl -fsS http://127.0.0.1:3000/api/health
 sudo ufw status numbered
 ```
 
-## 8. Estado actual (checklist APF3 CI/CD / Cloud)
+## 8. Checklist
 
 | Requisito | Estado |
 |-----------|--------|
-| Servidor cloud disponible | Listo |
+| Servidor cloud | Listo |
 | Usuario `deploy` + SSH | Listo |
-| Node.js 22 + npm | Listo |
-| Docker + Docker Compose | Listo (`Dockerfile`, `docker-compose.yml`) |
+| Docker + Compose | Listo |
 | Puerto 3000 abierto | Listo |
-| Workflow CI GitHub Actions | Listo (`.github/workflows/ci.yml`) |
-| Workflow CD / publicación | Listo (`.github/workflows/cd.yml` con contenedores) |
-| Secretos GitHub (`SSH_*`) | Listo |
-| App desplegada y URL verificada | Listo (`http://167.148.33.105:3000`) |
-| README actualizado con CI/CD/URL | Listo |
+| Workflow CI | Listo |
+| Workflow CD con contenedores | Listo |
+| URL verificada | Listo (`http://167.148.33.105:3000`) |
+| Documentación contenedor/despliegue | Listo |
 
-## 9. Relación con el informe APF3
+## 9. Relación con entregas
 
-- **§7 Integración continua:** GitHub Actions ejecutará `npm test` y validaciones de estructura.
-- **§8 Entrega continua:** despliegue por SSH al VPS con PM2.
-- **§9 Cloud:** primera ejecución accesible por Internet en `http://167.148.33.105:3000`.
+- **APF3:** CI/CD y primera ejecución en nube.
+- **Proyecto Final:** contenedor + despliegue con plataforma de contenedores documentado y verificable.

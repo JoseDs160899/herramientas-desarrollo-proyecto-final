@@ -1,0 +1,18 @@
+=== EVIDENCIA: contenedor y despliegue RegistraU ===
+Fecha: 2026-12-05
+URL: http://167.148.33.105:3000
+
+Contenedor: registrau-app
+Imagen: registrau:latest
+Estado: Up (healthy)
+Puerto: 0.0.0.0:3000->3000/tcp
+Health: {"ok":true,"app":"RegistraU","version":"0.1.0"}
+
+Comandos verificados:
+- docker compose ps
+- curl http://127.0.0.1:3000/api/health
+- CD GitHub Actions exitoso (Docker Compose en cloud)
+
+Documentación:
+- docs/DOCKER.md
+- docs/DESPLIEGUE.md

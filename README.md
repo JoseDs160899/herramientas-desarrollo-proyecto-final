@@ -160,7 +160,7 @@ Detener:
 docker compose down
 ```
 
-Documentación: `docs/DOCKER.md`.
+Documentación del contenedor: `docs/DOCKER.md`.
 
 ## 9.3. Entrega Continua (CD) y cloud
 
@@ -179,7 +179,11 @@ URL del entorno de prueba en cloud:
 http://167.148.33.105:3000
 ```
 
-Documentación detallada: `docs/CICD_APF3.md` y `docs/DOCKER.md`.
+Documentación:
+
+- Despliegue cloud: `docs/DESPLIEGUE.md`
+- Contenedores: `docs/DOCKER.md`
+- CI/CD APF3: `docs/CICD_APF3.md`
 
 ## 10. API del sistema
 
@@ -219,13 +223,13 @@ Las notas de versión deben describir las funcionalidades incluidas y las verifi
 
 ## 13. Documentación complementaria
 
-La documentación adicional del proyecto se organiza en el directorio `docs/`. Puede incluir:
+La documentación adicional del proyecto se organiza en el directorio `docs/`:
 
-- Arquitectura y estructura del sistema.
-- Evidencias del trabajo colaborativo.
-- Notas de versión.
-- Informe de actividades.
-- Evidencias de pruebas y publicación.
+- `ARQUITECTURA.md` — componentes y diagrama de despliegue.
+- `DOCKER.md` — empaquetado y ejecución con contenedores.
+- `DESPLIEGUE.md` — procedimiento de despliegue cloud y CD.
+- `CICD_APF3.md` — checklist e historial CI/CD.
+- Evidencias en `evidencias/`.
 
 ## 14. Equipo de desarrollo
 
