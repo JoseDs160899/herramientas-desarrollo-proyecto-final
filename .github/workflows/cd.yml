@@ -21,7 +21,7 @@ jobs:
       - name: Checkout del repositorio
         uses: actions/checkout@v4
 
-      - name: Desplegar por SSH en el servidor
+      - name: Desplegar contenedor por SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -29,7 +29,7 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT }}
           script_stop: true
-          command_timeout: 10m
+          command_timeout: 15m
           script: |
             set -e
             export HOME=/home/deploy
@@ -45,23 +45,25 @@ jobs:
             cd "$APP_DIR"
             git fetch origin main
             git reset --hard origin/main
-            npm ci --omit=dev
 
-            export HOST=0.0.0.0
-            export PORT=3000
+            # Liberar el puerto si aún corre la versión con PM2
+            if command -v pm2 >/dev/null 2>&1; then
+              /usr/bin/pm2 delete registrau >/dev/null 2>&1 || true
+              /usr/bin/pm2 save >/dev/null 2>&1 || true
+            fi
 
-            /usr/bin/pm2 delete registrau >/dev/null 2>&1 || true
-            /usr/bin/pm2 start ecosystem.config.cjs
-            /usr/bin/pm2 save
+            # Despliegue con Docker Compose
+            docker compose build
+            docker compose up -d --remove-orphans
 
-            sleep 3
+            sleep 5
             curl -fsS "http://127.0.0.1:3000/api/health"
             echo
-            /usr/bin/pm2 status registrau
+            docker compose ps
 
       - name: Verificar URL pública
         run: |
           sleep 3
           curl -fsS "http://167.148.33.105:3000/api/health"
           echo
-          echo "Despliegue verificado en http://167.148.33.105:3000"
+          echo "Despliegue con contenedor verificado en http://167.148.33.105:3000"

@@ -1,0 +1,17 @@
+node_modules
+npm-debug.log*
+.git
+.github
+.gitignore
+.env
+.DS_Store
+data/*.db
+data/*.db-*
+evidencias
+docs
+tests
+scripts
+*.md
+!README.md
+agent-transcripts
+.cursor

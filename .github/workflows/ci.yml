@@ -36,6 +36,8 @@ jobs:
             public/styles.css
             tests/validation.test.js
             README.md
+            Dockerfile
+            docker-compose.yml
           )
           missing=0
           for path in "${required[@]}"; do

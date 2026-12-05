@@ -95,18 +95,18 @@ Flujo objetivo:
 5. Verificar estado del despliegue (`pm2 status`, healthcheck).
 6. Comprobar versión publicada en la URL cloud.
 
-Despliegue típico en el servidor:
+Despliegue típico en el servidor (contenedores):
 
 ```bash
 cd /home/deploy/apps/herramientas-desarrollo-proyecto-final
 git pull
-npm ci
-pm2 restart registrau || pm2 start src/server.js --name registrau -- --HOST=0.0.0.0 --PORT=3000
-pm2 save
+docker compose build
+docker compose up -d
 curl -s http://127.0.0.1:3000/api/health
+docker compose ps
 ```
 
-> Nota: el servidor escucha por defecto en `127.0.0.1`. Para acceso público se debe iniciar con `HOST=0.0.0.0`.
+> La imagen expone `HOST=0.0.0.0` y persiste SQLite en el volumen `registrau-data`.
 
 Secretos configurados en GitHub (Settings → Secrets and variables → Actions):
 
@@ -134,12 +134,12 @@ Archivo CD: `.github/workflows/cd.yml` (usa `appleboy/ssh-action` + PM2 con `eco
 ## 7. Comandos útiles en el servidor
 
 ```bash
-# Estado
-pm2 status
-pm2 logs registrau --lines 50
+# Estado del contenedor
+docker compose ps
+docker compose logs -f registrau
 
 # Reinicio
-pm2 restart registrau
+docker compose restart registrau
 
 # Health local
 curl -s http://127.0.0.1:3000/api/health
@@ -155,10 +155,10 @@ sudo ufw status numbered
 | Servidor cloud disponible | Listo |
 | Usuario `deploy` + SSH | Listo |
 | Node.js 22 + npm | Listo |
-| PM2 + arranque al reiniciar | Listo |
+| Docker + Docker Compose | Listo (`Dockerfile`, `docker-compose.yml`) |
 | Puerto 3000 abierto | Listo |
 | Workflow CI GitHub Actions | Listo (`.github/workflows/ci.yml`) |
-| Workflow CD / publicación | Listo (`.github/workflows/cd.yml`) |
+| Workflow CD / publicación | Listo (`.github/workflows/cd.yml` con contenedores) |
 | Secretos GitHub (`SSH_*`) | Listo |
 | App desplegada y URL verificada | Listo (`http://167.148.33.105:3000`) |
 | README actualizado con CI/CD/URL | Listo |

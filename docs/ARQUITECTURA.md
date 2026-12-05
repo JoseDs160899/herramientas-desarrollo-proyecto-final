@@ -1,8 +1,8 @@
-# Arquitectura de RegistraU — APF1
+# Arquitectura de RegistraU
 
 ## Vista general
 
-La solución mantiene una separación básica de responsabilidades para facilitar el trabajo colaborativo y el versionado por funcionalidades.
+La solución mantiene una separación básica de responsabilidades para facilitar el trabajo colaborativo, el versionado y el despliegue.
 
 ```text
 Navegador
@@ -24,6 +24,28 @@ Persistencia SQLite (src/db.js)
 data/registrau.db
 ```
 
+## Despliegue con contenedores
+
+```text
+GitHub (main)
+   │
+   │ CI: npm test
+   ▼
+CD (GitHub Actions + SSH)
+   │
+   ▼
+Servidor cloud
+   │
+   ├── docker compose build
+   └── docker compose up -d
+         │
+         ▼
+      Contenedor registrau-app
+         │
+         ├── Node 22 + Express
+         └── Volumen registrau-data → /app/data (SQLite)
+```
+
 ## Componentes
 
 ### Frontend
@@ -40,8 +62,10 @@ data/registrau.db
 
 ### Persistencia
 
-`src/db.js` utiliza SQLite y crea automáticamente la tabla `registros`. El campo `documento` es único para evitar duplicidades.
+`src/db.js` utiliza SQLite y crea automáticamente la tabla `registros`. El campo `documento` es único para evitar duplicidades. En contenedor, la base se almacena en el volumen Docker `registrau-data`.
 
-## Decisiones de APF1
+### Contenedor
 
-La arquitectura se mantiene intencionalmente simple. Autenticación, roles avanzados, CI/CD, despliegue en nube y contenedores se reservan para etapas posteriores del mismo proyecto.
+- `Dockerfile`: imagen de producción.
+- `docker-compose.yml`: servicio, puertos, healthcheck y volumen.
+- Documentación: `docs/DOCKER.md`.

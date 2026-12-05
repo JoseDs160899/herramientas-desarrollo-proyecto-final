@@ -41,6 +41,7 @@ La disponibilidad de cada funcionalidad depende de la versión integrada de la a
 
 ```text
 herramientas-desarrollo-proyecto-final/
+├── .github/workflows/   # CI y CD
 ├── data/
 ├── docs/
 ├── public/
@@ -50,6 +51,10 @@ herramientas-desarrollo-proyecto-final/
 │   ├── server.js
 │   └── validation.js
 ├── tests/
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
+├── ecosystem.config.cjs
 ├── .gitignore
 ├── package.json
 ├── package-lock.json
@@ -64,6 +69,7 @@ Antes de ejecutar el proyecto, se necesita:
 - npm.
 - Git.
 - Un editor de código, como Visual Studio Code.
+- Docker y Docker Compose (para ejecución en contenedor).
 
 ## 7. Instalación
 
@@ -133,7 +139,30 @@ Historial de ejecuciones:
 
 https://github.com/JoseDs160899/herramientas-desarrollo-proyecto-final/actions
 
-## 9.2. Entrega Continua (CD) y cloud
+## 9.2. Ejecución con contenedores (Docker)
+
+Construir y levantar:
+
+```bash
+docker compose build
+docker compose up -d
+```
+
+Abrir:
+
+```text
+http://127.0.0.1:3000
+```
+
+Detener:
+
+```bash
+docker compose down
+```
+
+Documentación: `docs/DOCKER.md`.
+
+## 9.3. Entrega Continua (CD) y cloud
 
 El workflow `.github/workflows/cd.yml` despliega automáticamente en el servidor cloud cuando hay cambios en `main` (también se puede lanzar manualmente con `workflow_dispatch`).
 
@@ -141,7 +170,7 @@ El despliegue:
 
 1. Se conecta por SSH al usuario `deploy`.
 2. Actualiza el código en `/home/deploy/apps/herramientas-desarrollo-proyecto-final`.
-3. Instala dependencias y reinicia la app con PM2 (`registrau`).
+3. Construye y levanta el contenedor con `docker compose`.
 4. Verifica el endpoint `/api/health`.
 
 URL del entorno de prueba en cloud:
@@ -150,7 +179,7 @@ URL del entorno de prueba en cloud:
 http://167.148.33.105:3000
 ```
 
-Documentación detallada: `docs/CICD_APF3.md`.
+Documentación detallada: `docs/CICD_APF3.md` y `docs/DOCKER.md`.
 
 ## 10. API del sistema
 
@@ -184,7 +213,7 @@ El flujo de trabajo contempla:
 
 Las versiones del proyecto se documentan mediante etiquetas y publicaciones en GitHub Releases.
 
-La versión objetivo de esta entrega es `v0.2.0`, cuya publicación debe realizarse después de integrar y verificar los cambios correspondientes.
+Las versiones se publican con etiquetas GitHub Releases. La entrega final contempla un release consolidado con contenedor y despliegue cloud verificable.
 
 Las notas de versión deben describir las funcionalidades incluidas y las verificaciones realizadas.
 
@@ -208,4 +237,4 @@ https://github.com/JoseDs160899/herramientas-desarrollo-proyecto-final
 
 ## 15. Estado del proyecto
 
-El proyecto se encuentra en desarrollo y mejora continua. Antes de considerar terminada una entrega, se deben integrar los cambios, ejecutar las pruebas pertinentes y verificar que la documentación corresponda con la versión publicada.
+RegistraU cuenta con aplicación funcional, CI/CD, documentación de arquitectura/contenedores y despliegue cloud. Antes de la entrega final se recomienda publicar el release correspondiente y verificar la URL en contenedor.
